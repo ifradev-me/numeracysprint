@@ -30,6 +30,8 @@ import {
   ChatsCircle,
   Check,
   GraduationCap,
+  X,
+  MagnifyingGlassPlus,
 } from '@phosphor-icons/react'
 
 export function formatImageUrl(url) {
@@ -53,51 +55,125 @@ export function formatImageUrl(url) {
 }
 
 function MediaRenderer({ media }) {
-  if (!media || media.length === 0) return null
-  return (
-    <div className="mt-5 space-y-4">
-      {media.map((item, i) => {
-        const rawUrl = (item.url || '').trim()
-        const isYoutube = rawUrl.includes('youtube.com') || rawUrl.includes('youtu.be')
+  const [fullImage, setFullImage] = useState(null)
 
-        if (isYoutube) {
-          let videoId = ''
-          if (rawUrl.includes('youtu.be/')) {
-            videoId = rawUrl.split('youtu.be/')[1]?.split('?')[0]
-          } else if (rawUrl.includes('watch?v=')) {
-            videoId = rawUrl.split('watch?v=')[1]?.split('&')[0]
+  useEffect(() => {
+    if (!fullImage) return
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setFullImage(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = ''
+    }
+  }, [fullImage])
+
+  if (!media || media.length === 0) return null
+
+  return (
+    <>
+      <div className="mt-5 space-y-4">
+        {media.map((item, i) => {
+          const rawUrl = (item.url || '').trim()
+          const isYoutube = rawUrl.includes('youtube.com') || rawUrl.includes('youtu.be')
+
+          if (isYoutube) {
+            let videoId = ''
+            if (rawUrl.includes('youtu.be/')) {
+              videoId = rawUrl.split('youtu.be/')[1]?.split('?')[0]
+            } else if (rawUrl.includes('watch?v=')) {
+              videoId = rawUrl.split('watch?v=')[1]?.split('&')[0]
+            }
+            return (
+              <div key={i} className="rounded-2xl overflow-hidden shadow-soft border-2 border-white/20 aspect-video bg-black/40">
+                <iframe
+                  src={`https://www.youtube.com/embed/${videoId}`}
+                  className="w-full h-full"
+                  allowFullScreen
+                  title={item.caption || 'Video Edukasi'}
+                />
+              </div>
+            )
           }
+
+          const imgUrl = formatImageUrl(rawUrl)
           return (
-            <div key={i} className="rounded-2xl overflow-hidden shadow-soft border-2 border-white/20 aspect-video bg-black/40">
-              <iframe
-                src={`https://www.youtube.com/embed/${videoId}`}
-                className="w-full h-full"
-                allowFullScreen
-                title={item.caption || 'Video Edukasi'}
-              />
+            <div
+              key={i}
+              className="rounded-2xl overflow-hidden shadow-soft border-2 border-white/20 bg-black/15 transition-all group"
+            >
+              <div
+                className="relative cursor-pointer overflow-hidden flex items-center justify-center bg-black/20"
+                onClick={() => setFullImage({ url: imgUrl, caption: item.caption })}
+                title="Klik untuk memperbesar gambar"
+              >
+                <img
+                  src={imgUrl}
+                  alt={item.caption || 'Ilustrasi Konsep'}
+                  className="w-full h-auto object-contain max-h-[600px] transition-transform duration-300 group-hover:scale-[1.01]"
+                  loading="lazy"
+                />
+                {/* Floating zoom indicator badge */}
+                <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 px-3 py-1.5 rounded-xl bg-black/75 hover:bg-black/90 backdrop-blur-md text-white text-[11px] sm:text-xs font-bold flex items-center gap-1.5 shadow-lg border border-white/20 transition-all opacity-85 group-hover:opacity-100 group-hover:scale-105 pointer-events-none">
+                  <MagnifyingGlassPlus size={15} weight="bold" />
+                  <span>Lihat Ukuran Penuh</span>
+                </div>
+              </div>
+              {item.caption && (
+                <div className="p-3 bg-black/40 backdrop-blur-md text-xs text-white flex items-center gap-2 border-t border-white/10">
+                  <ImageSquare size={16} weight="bold" />
+                  <span>{item.caption}</span>
+                </div>
+              )}
             </div>
           )
-        }
+        })}
+      </div>
 
-        const imgUrl = formatImageUrl(rawUrl)
-        return (
-          <div key={i} className="rounded-2xl overflow-hidden shadow-soft border-2 border-white/20 bg-black/10">
+      {/* Fullscreen Lightbox Modal */}
+      {fullImage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-md animate-fade-in"
+          onClick={() => setFullImage(null)}
+        >
+          {/* Close button */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              setFullImage(null)
+            }}
+            className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10 w-11 h-11 rounded-full bg-white/20 hover:bg-white/35 text-white flex items-center justify-center shadow-xl backdrop-blur-sm transition-transform active:scale-90 cursor-pointer"
+            aria-label="Tutup Tampilan Penuh"
+          >
+            <X size={22} weight="bold" />
+          </button>
+
+          {/* Modal Container */}
+          <div
+            className="relative max-w-5xl max-h-[92vh] flex flex-col items-center justify-center"
+            onClick={(e) => e.stopPropagation()}
+          >
             <img
-              src={imgUrl}
-              alt={item.caption || 'Ilustrasi Konsep'}
-              className="w-full object-cover max-h-72 hover:scale-[1.01] transition-transform duration-300"
-              loading="lazy"
+              src={fullImage.url}
+              alt={fullImage.caption || 'Gambar materi penuh'}
+              className="max-w-full max-h-[82vh] w-auto h-auto object-contain rounded-2xl shadow-2xl border-2 border-white/20"
             />
-            {item.caption && (
-              <div className="p-3 bg-black/40 backdrop-blur-md text-xs text-white flex items-center gap-2">
-                <ImageSquare size={16} weight="bold" />
-                <span>{item.caption}</span>
+
+            {fullImage.caption && (
+              <div className="mt-3.5 px-4 py-2 rounded-xl bg-black/70 backdrop-blur-md text-white text-xs sm:text-sm font-medium text-center border border-white/20 max-w-xl">
+                {fullImage.caption}
               </div>
             )}
+
+            <p className="mt-2 text-[11px] text-white/60">
+              Klik di luar gambar atau tombol ✕ untuk menutup
+            </p>
           </div>
-        )
-      })}
-    </div>
+        </div>
+      )}
+    </>
   )
 }
 
