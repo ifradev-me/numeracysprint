@@ -347,6 +347,7 @@ export default function ExercisePage() {
               {activeQuestions.map((q, idx) => {
                 const userChoice = (answers[q.id] || '').trim()
                 const correctOpt = q.options?.find((o) => o.correct)
+                const userOpt = q.options?.find((o) => o.label.toLowerCase() === userChoice.toLowerCase())
                 let isCorrect = false
 
                 if (q.type === 'input') {
@@ -390,19 +391,55 @@ export default function ExercisePage() {
                       <div className="raised-sm p-3 space-y-0.5">
                         <span className="text-[10px] font-bold text-edutext-muted uppercase">Jawabanmu:</span>
                         <p className={`font-bold ${isCorrect ? 'text-edupink' : userChoice ? 'text-edudanger' : 'text-edutext-muted italic'}`}>
-                          {userChoice || 'Kosong (Tidak Dijawab)'}
+                          {userOpt ? `${userOpt.label}. ${userOpt.text}` : (userChoice || 'Kosong (Tidak Dijawab)')}
                         </p>
                       </div>
 
                       <div className="raised-sm p-3 space-y-0.5">
                         <span className="text-[10px] font-bold text-edutext-muted uppercase">Kunci Jawaban Resmi:</span>
                         <p className="font-bold text-edupink">
-                          {q.type === 'input'
-                            ? (q.answerDisplay || q.answer)
-                            : `${correctOpt?.label}. ${correctOpt?.text}`}
+                          {correctOpt ? `${correctOpt.label}. ${correctOpt.text}` : (q.answerDisplay || q.answer)}
                         </p>
                       </div>
                     </div>
+
+                    {/* Options list for thorough review */}
+                    {q.options && q.options.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
+                        {q.options.map((opt) => {
+                          const isOptCorrect = opt.correct
+                          const isUserSelected = userChoice.toLowerCase() === opt.label.toLowerCase()
+                          return (
+                            <div
+                              key={opt.label}
+                              className={`p-2.5 rounded-xl flex items-center gap-2.5 ${
+                                isOptCorrect
+                                  ? 'inset border border-edupink/60 font-bold text-edupink'
+                                  : isUserSelected
+                                  ? 'inset border border-edudanger/60 font-semibold text-edudanger'
+                                  : 'raised-sm text-edutext font-medium'
+                              }`}
+                            >
+                              <span
+                                className={`w-5 h-5 rounded-md text-[10px] font-black flex items-center justify-center shrink-0 ${
+                                  isOptCorrect
+                                    ? 'bg-edupink text-white'
+                                    : isUserSelected
+                                    ? 'bg-edudanger text-white'
+                                    : 'inset text-edutext'
+                                }`}
+                              >
+                                {opt.label}
+                              </span>
+                              <span className="truncate">{opt.text}</span>
+                              {isOptCorrect && (
+                                <CheckCircle size={14} weight="fill" className="text-edupink ml-auto shrink-0" />
+                              )}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
 
                     {/* Explanation */}
                     <div className="raised-sm p-4 text-xs space-y-1.5">
@@ -633,22 +670,9 @@ export default function ExercisePage() {
               </p>
 
               {/* Answer Choices (WITHOUT ANY INSTANT FEEDBACK!) */}
-              {currentQuestion?.type === 'input' ? (
-                <div className="space-y-2 pt-2">
-                  <label className="block text-xs font-black text-edutext uppercase tracking-wider">
-                    Masukkan Jawabanmu:
-                  </label>
-                  <input
-                    type="text"
-                    className="input-inset text-base font-bold font-mono"
-                    placeholder="Ketik angka atau jawaban..."
-                    value={currentAnswer}
-                    onChange={(e) => handleInputAnswer(e.target.value)}
-                  />
-                </div>
-              ) : (
-                <div className="space-y-3 pt-2">
-                  {currentQuestion?.options?.map((opt) => {
+              <div className="space-y-3 pt-2">
+                {currentQuestion?.options && currentQuestion.options.length > 0 ? (
+                  currentQuestion.options.map((opt) => {
                     const isSelected = currentAnswer.toLowerCase() === opt.label.toLowerCase()
                     return (
                       <button
@@ -674,9 +698,22 @@ export default function ExercisePage() {
                         {isSelected && <CheckCircle size={20} weight="fill" className="text-edupink" />}
                       </button>
                     )
-                  })}
-                </div>
-              )}
+                  })
+                ) : (
+                  <div className="space-y-2">
+                    <label className="block text-xs font-black text-edutext uppercase tracking-wider">
+                      Masukkan Jawabanmu:
+                    </label>
+                    <input
+                      type="text"
+                      className="input-inset text-base font-bold font-mono"
+                      placeholder="Ketik angka atau jawaban..."
+                      value={currentAnswer}
+                      onChange={(e) => handleInputAnswer(e.target.value)}
+                    />
+                  </div>
+                )}
+              </div>
 
               {/* Bottom Nav inside question card: Prev, Ragu-ragu, Next */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-6 border-t border-white/60">

@@ -110,8 +110,11 @@ export function parseExercisesCSV(text) {
 
   const topicIdx = findIndex(['topic', 'topik', 'subtes', 'kategori'])
   const questionIdx = findIndex(['question', 'pertanyaan', 'soal'])
-  const answerIdx = findIndex(['answer', 'kunci', 'jawaban', 'kuncijawaban'])
-  const answerDisplayIdx = findIndex(['answerdisplay', 'tampilanjawaban', 'labeljawaban', 'displayanswer'])
+  const optAIdx = findIndex(['optiona', 'opsia', 'pilihana', 'a'])
+  const optBIdx = findIndex(['optionb', 'opsib', 'pilihanb', 'b'])
+  const optCIdx = findIndex(['optionc', 'opsic', 'pilihanc', 'c'])
+  const optDIdx = findIndex(['optiond', 'opsid', 'pilihand', 'd'])
+  const correctIdx = findIndex(['correctoption', 'correct', 'kunci', 'jawaban', 'kuncijawaban', 'jawabanbenar', 'answer'])
   const explanationIdx = findIndex(['explanation', 'pembahasan', 'penjelasan', 'solusi'])
   const hintIdx = findIndex(['hint', 'petunjuk', 'tips'])
 
@@ -131,18 +134,42 @@ export function parseExercisesCSV(text) {
     if (!question) continue // Question is mandatory
 
     const topic = getVal(topicIdx, 0) || 'Pengetahuan Kuantitatif'
-    const answer = getVal(answerIdx, 2)
-    const answerDisplay = getVal(answerDisplayIdx) || answer
-    const explanation = getVal(explanationIdx, 4) || 'Pembahasan telah disediakan.'
-    const hint = getVal(hintIdx, 5)
+    const explanation = getVal(explanationIdx, 7) || 'Pembahasan telah disediakan.'
+    const hint = getVal(hintIdx, 8)
+
+    let optAText = getVal(optAIdx, 2)
+    let optBText = getVal(optBIdx, 3)
+    let optCText = getVal(optCIdx, 4)
+    let optDText = getVal(optDIdx, 5)
+    let rawCorrect = getVal(correctIdx, 6).toUpperCase()
+
+    // If options are missing (e.g. legacy answer-only CSV), synthesize multiple choice options
+    if (!optAText && !optBText) {
+      const rawAns = getVal(correctIdx, 2) || 'Jawaban'
+      optAText = rawAns
+      optBText = 'Opsi B'
+      optCText = 'Opsi C'
+      optDText = 'Opsi D'
+      rawCorrect = 'A'
+    }
+
+    let correctLabel = 'A'
+    if (rawCorrect.startsWith('B') || rawCorrect === (optBText || '').toUpperCase()) correctLabel = 'B'
+    else if (rawCorrect.startsWith('C') || rawCorrect === (optCText || '').toUpperCase()) correctLabel = 'C'
+    else if (rawCorrect.startsWith('D') || rawCorrect === (optDText || '').toUpperCase()) correctLabel = 'D'
+    else if (rawCorrect.startsWith('A') || rawCorrect === (optAText || '').toUpperCase()) correctLabel = 'A'
 
     results.push({
       id: Date.now() + r,
       topic,
       question: question.replace(/\\n/g, '\n'),
-      type: 'input',
-      answer,
-      answerDisplay,
+      type: 'multiple_choice',
+      options: [
+        { label: 'A', text: optAText || 'Pilihan A', correct: correctLabel === 'A' },
+        { label: 'B', text: optBText || 'Pilihan B', correct: correctLabel === 'B' },
+        { label: 'C', text: optCText || 'Pilihan C', correct: correctLabel === 'C' },
+        { label: 'D', text: optDText || 'Pilihan D', correct: correctLabel === 'D' },
+      ],
       explanation: explanation.replace(/\\n/g, '\n'),
       hint,
     })

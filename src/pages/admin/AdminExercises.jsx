@@ -13,17 +13,20 @@ import {
   Sparkle,
   X,
   CheckCircle,
+  Check,
   ListNumbers,
   Question,
-  ArrowsClockwise,
+  DownloadSimple,
 } from '@phosphor-icons/react'
 
 const emptyForm = {
   topic: 'Pengetahuan Kuantitatif',
   question: '',
-  type: 'input',
-  answer: '',
-  answerDisplay: '',
+  optionA: '',
+  optionB: '',
+  optionC: '',
+  optionD: '',
+  correctOption: 'A',
   explanation: '',
   hint: '',
 }
@@ -35,7 +38,7 @@ export default function AdminExercises() {
   const [form, setForm] = useState(emptyForm)
   const [editId, setEditId] = useState(null)
   const [showForm, setShowForm] = useState(false)
-  const fileRef = useRef()
+  const fileRef = useRef(null)
 
   // Load fresh data from server on mount
   useEffect(() => {
@@ -50,16 +53,35 @@ export default function AdminExercises() {
   }
 
   const save = async () => {
-    if (!form.question.trim() || !form.answer.trim()) {
-      alert('Pertanyaan dan jawaban wajib diisi!')
+    if (!form.question.trim()) {
+      alert('Teks pertanyaan wajib diisi!')
       return
+    }
+    if (!form.optionA.trim() || !form.optionB.trim() || !form.optionC.trim() || !form.optionD.trim()) {
+      alert('Semua 4 opsi pilihan jawaban (A, B, C, D) wajib diisi!')
+      return
+    }
+
+    const questionObj = {
+      id: editId || Date.now(),
+      topic: form.topic.trim() || 'Pengetahuan Kuantitatif',
+      question: form.question.trim(),
+      type: 'multiple_choice',
+      options: [
+        { label: 'A', text: form.optionA.trim(), correct: form.correctOption === 'A' },
+        { label: 'B', text: form.optionB.trim(), correct: form.correctOption === 'B' },
+        { label: 'C', text: form.optionC.trim(), correct: form.correctOption === 'C' },
+        { label: 'D', text: form.optionD.trim(), correct: form.correctOption === 'D' },
+      ],
+      explanation: form.explanation.trim() || 'Pembahasan telah disediakan oleh pengajar.',
+      hint: form.hint.trim(),
     }
 
     let updated
     if (editId) {
-      updated = exercises.map((e) => (e.id === editId ? { ...form, id: editId } : e))
+      updated = exercises.map((e) => (e.id === editId ? questionObj : e))
     } else {
-      updated = [...exercises, { ...form, id: Date.now() }]
+      updated = [...exercises, questionObj]
     }
 
     await persistExercises(updated)
@@ -76,12 +98,20 @@ export default function AdminExercises() {
   }
 
   const startEdit = (ex) => {
+    const optA = ex.options?.find((o) => o.label === 'A')?.text || ex.answerDisplay || ex.answer || ''
+    const optB = ex.options?.find((o) => o.label === 'B')?.text || ''
+    const optC = ex.options?.find((o) => o.label === 'C')?.text || ''
+    const optD = ex.options?.find((o) => o.label === 'D')?.text || ''
+    const correctOpt = ex.options?.find((o) => o.correct)?.label || 'A'
+
     setForm({
       topic: ex.topic || 'Pengetahuan Kuantitatif',
       question: ex.question || '',
-      type: ex.type || 'input',
-      answer: ex.answer || '',
-      answerDisplay: ex.answerDisplay || '',
+      optionA: optA,
+      optionB: optB,
+      optionC: optC,
+      optionD: optD,
+      correctOption: correctOpt,
       explanation: ex.explanation || '',
       hint: ex.hint || '',
     })
@@ -104,7 +134,7 @@ export default function AdminExercises() {
 
         const updated = [...exercises, ...parsed]
         await persistExercises(updated)
-        alert(`Berhasil mengimpor ${parsed.length} soal try out baru dari CSV!`)
+        alert(`Berhasil mengimpor ${parsed.length} soal pilihan ganda baru dari CSV!`)
       } catch (err) {
         alert('Gagal membaca file CSV: ' + err.message)
       } finally {
@@ -139,7 +169,7 @@ export default function AdminExercises() {
             <ArrowLeft size={16} weight="bold" />
             <span>Dashboard Admin</span>
           </Link>
-          <span className="badge-chip text-xs font-bold">Kelola Soal & CSV</span>
+          <span className="badge-chip text-xs font-bold">Kelola Soal Try Out (Pilihan Ganda)</span>
         </div>
       </nav>
 
@@ -158,8 +188,8 @@ export default function AdminExercises() {
             {exercises.length > 0 && (
               <button
                 onClick={clearAllCustomExercises}
-                className="btn-secondary text-xs py-2.5 px-3 font-bold flex items-center gap-1.5 text-edudanger hover:text-red-700"
-                title="Hapus semua soal kustom (misal yang sempat salah format)"
+                className="btn-secondary text-xs py-2 px-3 text-edudanger hover:bg-red-50 flex items-center gap-1.5"
+                title="Hapus semua soal kustom"
               >
                 <Trash size={16} weight="bold" />
                 <span>Bersihkan ({exercises.length})</span>
@@ -169,10 +199,10 @@ export default function AdminExercises() {
             <a
               href="/template_soal.csv"
               download="template_soal.csv"
-              className="btn-secondary text-xs py-2.5 px-3.5 font-bold flex items-center gap-1.5"
-              title="Download file template CSV untuk diisi di Excel"
+              className="btn-secondary text-xs py-2 px-3 flex items-center gap-1.5"
+              title="Download file template CSV pilihan ganda untuk diisi di Excel"
             >
-              <FileCsv size={16} weight="bold" />
+              <DownloadSimple size={16} weight="bold" className="text-edupink" />
               <span>Template CSV</span>
             </a>
 
@@ -185,7 +215,7 @@ export default function AdminExercises() {
             />
             <button
               onClick={() => fileRef.current?.click()}
-              className="btn-secondary text-xs py-2.5 px-3.5 font-bold flex items-center gap-1.5"
+              className="btn-secondary text-xs py-2 px-3.5 flex items-center gap-1.5"
             >
               <FileCsv size={16} weight="bold" className="text-edupink" />
               <span>Import CSV</span>
@@ -209,23 +239,28 @@ export default function AdminExercises() {
         <div className="raised p-4 sm:p-5 space-y-2">
           <div className="flex items-center gap-2 font-black text-edutext text-xs">
             <FileCsv size={20} weight="bold" className="text-edupink" />
-            <span>Format Header File CSV yang Didukung:</span>
+            <span>Format Kolom CSV Soal Pilihan Ganda:</span>
           </div>
-          <code className="block inset p-3 font-mono text-[11px] text-edutext overflow-x-auto">
-            topic,question,answer,explanation,hint
+          <code className="block inset p-3 font-mono text-[11px] text-edutext overflow-x-auto whitespace-nowrap">
+            topic,question,optionA,optionB,optionC,optionD,correctOption,explanation,hint
           </code>
-          <p className="text-[11px] text-edutext-muted">
-            Contoh baris: Pengetahuan Kuantitatif,"Jika 2x + 6 = 16, berapakah nilai x?",5,"2x = 10 maka x = 5","Pindah ruas 6"
+          <p className="text-[11px] text-edutext-muted leading-relaxed">
+            Format 100% Pilihan Ganda (A, B, C, D). Kolom <code>correctOption</code> diisi huruf kunci (misal <strong>A</strong>, <strong>B</strong>, <strong>C</strong>, atau <strong>D</strong>). Unduh <strong>Template CSV</strong> di atas untuk contoh lengkap.
           </p>
         </div>
 
         {/* Form Modal/Card */}
         {showForm && (
-          <div className="raised p-6 sm:p-8 space-y-5 animate-pop-in">
+          <div className="raised p-6 sm:p-8 space-y-5 animate-pop-in border-2 border-edupink/40">
             <div className="flex items-center justify-between pb-3 border-b border-white/60">
-              <h2 className="text-lg font-black font-display text-edutext">
-                {editId ? 'Edit Soal' : 'Tambah Soal Baru'}
-              </h2>
+              <div className="flex items-center gap-2">
+                <span className="badge-chip">
+                  <Sparkle size={12} weight="fill" className="text-edupink" /> Form Soal Latihan
+                </span>
+                <h2 className="text-lg font-black font-display text-edutext">
+                  {editId ? 'Edit Soal Pilihan Ganda' : 'Tambah Soal Pilihan Ganda Baru'}
+                </h2>
+              </div>
               <button
                 onClick={() => setShowForm(false)}
                 className="w-8 h-8 rounded-full raised-sm flex items-center justify-center text-edutext hover:text-edudanger"
@@ -255,41 +290,67 @@ export default function AdminExercises() {
 
               <div>
                 <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                  Teks Pertanyaan
+                  Teks Pertanyaan Soal
                 </label>
                 <textarea
                   rows={3}
-                  className="input-inset text-sm"
-                  placeholder="Ketik soal cerita atau persamaan matematika..."
+                  className="input-inset text-sm font-medium w-full resize-y"
+                  placeholder="Ketik narasi soal cerita atau permasalahan matematika di sini..."
                   value={form.question}
                   onChange={(e) => setForm({ ...form, question: e.target.value })}
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                    Kunci Jawaban (Angka / Teks)
-                  </label>
-                  <input
-                    type="text"
-                    className="input-inset text-sm"
-                    placeholder="Contoh: 180000 atau 5"
-                    value={form.answer}
-                    onChange={(e) => setForm({ ...form, answer: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                    Tampilan Jawaban (Label)
-                  </label>
-                  <input
-                    type="text"
-                    className="input-inset text-sm"
-                    placeholder="Contoh: Rp180.000 atau 5 kg"
-                    value={form.answerDisplay}
-                    onChange={(e) => setForm({ ...form, answerDisplay: e.target.value })}
-                  />
+              {/* 4 Multiple Choice Options with Correct Answer Selector */}
+              <div className="space-y-3 pt-1">
+                <label className="block text-xs font-black uppercase tracking-wider">
+                  Pilihan Jawaban (Pilih salah satu lingkaran untuk Kunci Jawaban Benar)
+                </label>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {['A', 'B', 'C', 'D'].map((label) => {
+                    const isCorrect = form.correctOption === label
+                    const fieldKey = `option${label}`
+                    return (
+                      <div
+                        key={label}
+                        className={`p-3 rounded-2xl transition-all ${
+                          isCorrect ? 'inset border-2 border-edupink' : 'raised-sm'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span
+                            className={`w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center ${
+                              isCorrect ? 'bg-edupink text-white' : 'inset text-edutext'
+                            }`}
+                          >
+                            {label}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => setForm({ ...form, correctOption: label })}
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full transition-colors flex items-center gap-1 ${
+                              isCorrect
+                                ? 'bg-edupink text-white shadow-sm'
+                                : 'text-edutext-muted hover:text-edupink'
+                            }`}
+                          >
+                            <CheckCircle size={14} weight={isCorrect ? 'fill' : 'bold'} />
+                            <span>{isCorrect ? 'Kunci Benar' : 'Jadikan Kunci'}</span>
+                          </button>
+                        </div>
+
+                        <input
+                          type="text"
+                          className="input-inset text-xs font-semibold w-full"
+                          placeholder={`Teks pilihan ${label}...`}
+                          value={form[fieldKey]}
+                          onChange={(e) => setForm({ ...form, [fieldKey]: e.target.value })}
+                        />
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
 
@@ -299,7 +360,7 @@ export default function AdminExercises() {
                 </label>
                 <textarea
                   rows={3}
-                  className="input-inset text-sm"
+                  className="input-inset text-sm font-medium w-full resize-y"
                   placeholder="Penjelasan langkah demi langkah penyelesaian soal..."
                   value={form.explanation}
                   onChange={(e) => setForm({ ...form, explanation: e.target.value })}
@@ -312,7 +373,7 @@ export default function AdminExercises() {
                 </label>
                 <input
                   type="text"
-                  className="input-inset text-sm"
+                  className="input-inset text-sm font-medium"
                   placeholder="Petunjuk singkat sebelum menjawab..."
                   value={form.hint}
                   onChange={(e) => setForm({ ...form, hint: e.target.value })}
@@ -322,16 +383,19 @@ export default function AdminExercises() {
 
             <div className="flex justify-end gap-3 pt-4 border-t border-white/60">
               <button
+                type="button"
                 onClick={() => setShowForm(false)}
-                className="btn-secondary text-xs py-2.5 px-4"
+                className="btn-secondary text-xs py-2.5 px-4 font-bold"
               >
                 Batal
               </button>
               <button
+                type="button"
                 onClick={save}
-                className="btn-accent text-xs py-2.5 px-6 font-bold"
+                className="btn-accent text-xs py-2.5 px-6 font-bold flex items-center gap-1.5"
               >
-                Simpan Soal
+                <Check size={16} weight="bold" />
+                <span>Simpan Soal</span>
               </button>
             </div>
           </div>
@@ -360,9 +424,10 @@ export default function AdminExercises() {
 
             {allExercises.map((ex, idx) => {
               const isDefault = defaultExercises.some((d) => d.id === ex.id)
+              const correctOpt = ex.options?.find((o) => o.correct)
               return (
-                <div key={ex.id} className="raised p-5 flex items-start justify-between gap-4">
-                  <div className="space-y-1">
+                <div key={ex.id} className="raised p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <span className="badge-chip text-[10px]">
                         Soal #{idx + 1}
@@ -376,26 +441,76 @@ export default function AdminExercises() {
                         </span>
                       )}
                     </div>
-                    <p className="font-bold text-sm text-edutext mt-1 whitespace-pre-line">{ex.question}</p>
+
+                    {!isDefault && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => startEdit(ex)}
+                          className="w-8 h-8 rounded-xl raised-sm flex items-center justify-center text-edutext hover:text-edupink"
+                          title="Edit Soal"
+                        >
+                          <PencilSimple size={16} weight="bold" />
+                        </button>
+                        <button
+                          onClick={() => remove(ex.id)}
+                          className="w-8 h-8 rounded-xl raised-sm flex items-center justify-center text-edutext hover:text-edudanger"
+                          title="Hapus Soal"
+                        >
+                          <Trash size={16} weight="bold" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Question text */}
+                  <p className="font-bold text-sm text-edutext whitespace-pre-line leading-relaxed">
+                    {ex.question}
+                  </p>
+
+                  {/* Options List */}
+                  {ex.options && ex.options.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      {ex.options.map((opt) => {
+                        const isCorrect = opt.correct
+                        return (
+                          <div
+                            key={opt.label}
+                            className={`p-2.5 rounded-xl flex items-center gap-2.5 ${
+                              isCorrect
+                                ? 'inset border border-edupink/60 font-bold text-edupink'
+                                : 'raised-sm text-edutext font-medium'
+                            }`}
+                          >
+                            <span
+                              className={`w-5 h-5 rounded-md text-[10px] font-black flex items-center justify-center shrink-0 ${
+                                isCorrect ? 'bg-edupink text-white' : 'inset text-edutext'
+                              }`}
+                            >
+                              {opt.label}
+                            </span>
+                            <span className="truncate">{opt.text}</span>
+                            {isCorrect && (
+                              <CheckCircle size={14} weight="fill" className="text-edupink ml-auto shrink-0" />
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  ) : (
                     <p className="text-xs text-edutext-muted">
                       Kunci: <strong className="text-edupink">{ex.answerDisplay || ex.answer}</strong>
                     </p>
-                  </div>
+                  )}
 
-                  {!isDefault && (
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        onClick={() => startEdit(ex)}
-                        className="w-8 h-8 rounded-xl raised-sm flex items-center justify-center text-edutext hover:text-edupink"
-                      >
-                        <PencilSimple size={16} weight="bold" />
-                      </button>
-                      <button
-                        onClick={() => remove(ex.id)}
-                        className="w-8 h-8 rounded-xl raised-sm flex items-center justify-center text-edutext hover:text-edudanger"
-                      >
-                        <Trash size={16} weight="bold" />
-                      </button>
+                  {/* Hint and Explanation */}
+                  {(ex.hint || ex.explanation) && (
+                    <div className="inset p-3 rounded-xl text-[11px] text-edutext-muted space-y-1 mt-1">
+                      {ex.hint && (
+                        <p><strong className="text-edutext">Petunjuk:</strong> {ex.hint}</p>
+                      )}
+                      {ex.explanation && (
+                        <p><strong className="text-edupink">Pembahasan:</strong> {ex.explanation}</p>
+                      )}
                     </div>
                   )}
                 </div>
