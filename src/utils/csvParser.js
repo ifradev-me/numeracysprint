@@ -190,8 +190,9 @@ export function parseMaterialsCSV(text) {
       rawPremium === 'true' || rawPremium === '1' || rawPremium === 'yes' || rawPremium === 'ya'
 
     const mediaUrl = getVal(mediaUrlIdx, 6)
-    const mediaType =
-      getVal(mediaTypeIdx, 5).toLowerCase() === 'video' ? 'video' : 'image'
+    const rawType = getVal(mediaTypeIdx, 5).toLowerCase()
+    const isYt = mediaUrl.includes('youtube.com') || mediaUrl.includes('youtu.be')
+    const mediaType = isYt ? 'video' : (rawType === 'video' ? 'video' : 'image')
     const mediaCaption = getVal(mediaCaptionIdx, 7)
 
     const media = []

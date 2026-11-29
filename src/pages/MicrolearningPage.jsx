@@ -32,53 +32,70 @@ import {
   GraduationCap,
 } from '@phosphor-icons/react'
 
+export function formatImageUrl(url) {
+  if (!url || typeof url !== 'string') return ''
+  const trimmed = url.trim()
+
+  // Google Drive link handler (supports /file/d/ID, ?id=ID, uc?id=ID, etc.)
+  if (trimmed.includes('drive.google.com')) {
+    let fileId = ''
+    const matchD = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/)
+    const matchId = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/)
+    if (matchD && matchD[1]) fileId = matchD[1]
+    else if (matchId && matchId[1]) fileId = matchId[1]
+
+    if (fileId) {
+      return `https://drive.google.com/thumbnail?id=${fileId}&sz=w1200`
+    }
+  }
+
+  return trimmed
+}
+
 function MediaRenderer({ media }) {
   if (!media || media.length === 0) return null
   return (
     <div className="mt-5 space-y-4">
       {media.map((item, i) => {
-        if (item.type === 'image') {
+        const rawUrl = (item.url || '').trim()
+        const isYoutube = rawUrl.includes('youtube.com') || rawUrl.includes('youtu.be')
+
+        if (isYoutube) {
+          let videoId = ''
+          if (rawUrl.includes('youtu.be/')) {
+            videoId = rawUrl.split('youtu.be/')[1]?.split('?')[0]
+          } else if (rawUrl.includes('watch?v=')) {
+            videoId = rawUrl.split('watch?v=')[1]?.split('&')[0]
+          }
           return (
-            <div key={i} className="rounded-2xl overflow-hidden shadow-soft border-2 border-white/20 bg-black/10">
-              <img
-                src={item.url}
-                alt={item.caption || 'Ilustrasi Konsep'}
-                className="w-full object-cover max-h-72 hover:scale-[1.01] transition-transform duration-300"
+            <div key={i} className="rounded-2xl overflow-hidden shadow-soft border-2 border-white/20 aspect-video bg-black/40">
+              <iframe
+                src={`https://www.youtube.com/embed/${videoId}`}
+                className="w-full h-full"
+                allowFullScreen
+                title={item.caption || 'Video Edukasi'}
               />
-              {item.caption && (
-                <div className="p-3 bg-black/40 backdrop-blur-md text-xs text-white flex items-center gap-2">
-                  <ImageSquare size={16} weight="bold" />
-                  <span>{item.caption}</span>
-                </div>
-              )}
             </div>
           )
         }
-        if (item.type === 'video') {
-          const isYoutube = item.url.includes('youtube.com') || item.url.includes('youtu.be')
-          if (isYoutube) {
-            let videoId = ''
-            if (item.url.includes('youtu.be/')) {
-              videoId = item.url.split('youtu.be/')[1]?.split('?')[0]
-            } else if (item.url.includes('watch?v=')) {
-              videoId = item.url.split('watch?v=')[1]?.split('&')[0]
-            }
-            return (
-              <div key={i} className="rounded-2xl overflow-hidden shadow-soft border-2 border-white/20 aspect-video bg-black/40">
-                <iframe
-                  src={`https://www.youtube.com/embed/${videoId}`}
-                  className="w-full h-full"
-                  allowFullScreen
-                  title={item.caption || 'Video Edukasi'}
-                />
+
+        const imgUrl = formatImageUrl(rawUrl)
+        return (
+          <div key={i} className="rounded-2xl overflow-hidden shadow-soft border-2 border-white/20 bg-black/10">
+            <img
+              src={imgUrl}
+              alt={item.caption || 'Ilustrasi Konsep'}
+              className="w-full object-cover max-h-72 hover:scale-[1.01] transition-transform duration-300"
+              loading="lazy"
+            />
+            {item.caption && (
+              <div className="p-3 bg-black/40 backdrop-blur-md text-xs text-white flex items-center gap-2">
+                <ImageSquare size={16} weight="bold" />
+                <span>{item.caption}</span>
               </div>
-            )
-          }
-          return (
-            <video key={i} src={item.url} controls className="w-full rounded-2xl shadow-soft" />
-          )
-        }
-        return null
+            )}
+          </div>
+        )
       })}
     </div>
   )

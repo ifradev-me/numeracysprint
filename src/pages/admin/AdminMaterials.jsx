@@ -35,7 +35,7 @@ export default function AdminMaterials() {
   })
   const [form, setForm] = useState(emptyForm)
   const [editId, setEditId] = useState(null)
-  const [mediaInput, setMediaInput] = useState({ type: 'image', url: '', caption: '' })
+  const [mediaInput, setMediaInput] = useState({ url: '', caption: '' })
   const [showForm, setShowForm] = useState(false)
   const fileInputRef = useRef(null)
 
@@ -127,8 +127,15 @@ export default function AdminMaterials() {
 
   const addMedia = () => {
     if (!mediaInput.url.trim()) return
-    setForm((f) => ({ ...f, media: [...(f.media || []), { ...mediaInput }] }))
-    setMediaInput({ type: 'image', url: '', caption: '' })
+    const rawUrl = mediaInput.url.trim()
+    const isYoutube = rawUrl.includes('youtube.com') || rawUrl.includes('youtu.be')
+    const type = isYoutube ? 'video' : 'image'
+
+    setForm((f) => ({
+      ...f,
+      media: [...(f.media || []), { type, url: rawUrl, caption: mediaInput.caption.trim() }],
+    }))
+    setMediaInput({ url: '', caption: '' })
   }
 
   const removeMedia = (idx) => {
@@ -225,7 +232,7 @@ export default function AdminMaterials() {
             title,iconName,isPremium,summary,content,mediaType,mediaUrl,mediaCaption
           </code>
           <p className="text-[11px] text-gray-400 mt-1.5 leading-relaxed">
-            Unduh <strong>Template CSV</strong> di atas, buka di Excel/Google Sheets, isi modul materi, lalu klik <strong>Import CSV</strong>. Tanda petik ganda dan teks multiline (paragraf) didukung penuh.
+            Pada kolom <strong>mediaUrl</strong>, Anda dapat memasukkan link YouTube, link gambar di Google Drive (akses umum/publik), atau link gambar langsung (https://...).
           </p>
         </div>
 
@@ -317,29 +324,26 @@ export default function AdminMaterials() {
 
               {/* Media Section */}
               <div className="card-inner-glass space-y-3">
-                <p className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <ImageSquare size={16} weight="bold" />
-                  Media Pendukung (Gambar atau Video YouTube):
-                </p>
+                <div>
+                  <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <ImageSquare size={16} weight="bold" />
+                    Media Pendukung Materi:
+                  </p>
+                  <p className="text-[11px] text-white/80 mt-0.5">
+                    Masukkan link YouTube, link gambar di Google Drive, atau link gambar langsung.
+                  </p>
+                </div>
 
                 <div className="flex flex-col sm:flex-row gap-2">
-                  <select
-                    className="input-field-light text-xs sm:w-32 font-bold"
-                    value={mediaInput.type}
-                    onChange={(e) => setMediaInput({ ...mediaInput, type: e.target.value })}
-                  >
-                    <option value="image">Gambar</option>
-                    <option value="video">Video</option>
-                  </select>
                   <input
                     className="input-field-light text-xs flex-1 font-mono"
-                    placeholder="URL gambar (https://...) atau link YouTube"
+                    placeholder="Masukkan link YouTube, link gambar di Google Drive, atau link gambar langsung (https://...)"
                     value={mediaInput.url}
                     onChange={(e) => setMediaInput({ ...mediaInput, url: e.target.value })}
                   />
                   <input
                     className="input-field-light text-xs sm:w-44"
-                    placeholder="Keterangan / Caption"
+                    placeholder="Keterangan / Caption (opsional)"
                     value={mediaInput.caption}
                     onChange={(e) => setMediaInput({ ...mediaInput, caption: e.target.value })}
                   />
@@ -350,22 +354,27 @@ export default function AdminMaterials() {
 
                 {form.media?.length > 0 && (
                   <div className="space-y-1.5 pt-1">
-                    {form.media.map((med, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center justify-between gap-2 p-2 rounded-xl bg-white/20 text-white text-xs"
-                      >
-                        <span className="truncate">
-                          {med.type === 'image' ? '🖼️ Gambar' : '🎬 Video'}: {med.url}
-                        </span>
-                        <button
-                          onClick={() => removeMedia(idx)}
-                          className="w-5 h-5 rounded-full bg-pink-soft text-white flex items-center justify-center shrink-0"
+                    {form.media.map((med, idx) => {
+                      const isYt = med.url.includes('youtube.com') || med.url.includes('youtu.be')
+                      const isGdrive = med.url.includes('drive.google.com')
+                      const badgeLabel = isYt ? '🎬 YouTube' : isGdrive ? '📁 Google Drive' : '🖼️ Gambar'
+                      return (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between gap-2 p-2 rounded-xl bg-white/20 text-white text-xs"
                         >
-                          <X size={12} weight="bold" />
-                        </button>
-                      </div>
-                    ))}
+                          <span className="truncate">
+                            <strong className="text-yellow-300">{badgeLabel}:</strong> {med.url}
+                          </span>
+                          <button
+                            onClick={() => removeMedia(idx)}
+                            className="w-5 h-5 rounded-full bg-pink-soft text-white flex items-center justify-center shrink-0"
+                          >
+                            <X size={12} weight="bold" />
+                          </button>
+                        </div>
+                      )
+                    })}
                   </div>
                 )}
               </div>
