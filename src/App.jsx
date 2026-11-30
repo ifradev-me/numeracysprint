@@ -12,6 +12,7 @@ import AdminUsers from './pages/admin/AdminUsers'
 import AdminMaterials from './pages/admin/AdminMaterials'
 import AdminExercises from './pages/admin/AdminExercises'
 import AdminTeam from './pages/admin/AdminTeam'
+import AdminDiagnostic from './pages/admin/AdminDiagnostic'
 import ProtectedRoute from './components/ProtectedRoute'
 import BottomNav from './components/BottomNav'
 
@@ -71,6 +72,7 @@ function AppShell() {
         <Route path="/admin/materials" element={<AdminMaterials />} />
         <Route path="/admin/exercises" element={<AdminExercises />} />
         <Route path="/admin/team" element={<AdminTeam />} />
+        <Route path="/admin/diagnostic" element={<AdminDiagnostic />} />
         {/* 404 Route */}
         <Route path="/404" element={<NotFoundPage />} />
         <Route path="*" element={<NotFoundPage />} />
