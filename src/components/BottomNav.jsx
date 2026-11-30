@@ -10,7 +10,7 @@ import {
 
 const navLinks = [
   { path: '/dashboard', label: 'Dashboard', icon: Gauge },
-  { path: '/diagnostic', label: 'Tryout', icon: Stethoscope },
+  { path: '/diagnostic', label: 'Diagnostik', icon: Stethoscope },
   { path: '/microlearning', label: 'Materi', icon: BookOpenText },
   { path: '/exercise', label: 'Latihan', icon: PencilSimpleLine },
   { path: '/about', label: 'Tentang', icon: UsersThree },
