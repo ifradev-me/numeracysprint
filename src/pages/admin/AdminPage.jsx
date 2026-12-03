@@ -13,6 +13,7 @@ import {
   CreditCard,
   Target,
   ArrowRight,
+  Stethoscope,
 } from '@phosphor-icons/react'
 
 const ADMIN_PASSWORD = 'admin123'
@@ -127,6 +128,13 @@ export default function AdminPage() {
       title: 'Kelola Soal & Import CSV',
       desc: 'Input soal kontekstual manual atau unggah massal melalui berkas CSV.',
       badge: 'CSV Import Ready',
+    },
+    {
+      path: '/admin/diagnostic',
+      icon: Stethoscope,
+      title: 'Kelola Soal Diagnostik',
+      desc: 'Atur 3–10 soal pilihan ganda diagnostik secara manual atau import CSV.',
+      badge: '3–10 Soal MC',
     },
     {
       path: '/admin/team',

@@ -244,3 +244,68 @@ export function parseMaterialsCSV(text) {
 
   return results
 }
+
+export function parseDiagnosticCSV(text) {
+  const rows = parseCSVToRows(text)
+  if (rows.length < 2) return []
+
+  const headers = rows[0].map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ''))
+  const findIndex = (aliases) => headers.findIndex((h) => aliases.includes(h))
+
+  const topicIdx = findIndex(['topic', 'topik', 'kategori'])
+  const subtestIdx = findIndex(['subtest', 'subtes'])
+  const questionIdx = findIndex(['question', 'pertanyaan', 'soal'])
+  const optAIdx = findIndex(['optiona', 'opsia', 'pilihana', 'a'])
+  const optBIdx = findIndex(['optionb', 'opsib', 'pilihanb', 'b'])
+  const optCIdx = findIndex(['optionc', 'opsic', 'pilihanc', 'c'])
+  const optDIdx = findIndex(['optiond', 'opsid', 'pilihand', 'd'])
+  const correctIdx = findIndex(['correctoption', 'correct', 'kunci', 'jawaban', 'kuncijawaban', 'jawabanbenar'])
+  const explanationIdx = findIndex(['explanation', 'pembahasan', 'penjelasan', 'solusi'])
+
+  const results = []
+
+  for (let r = 1; r < rows.length; r++) {
+    const row = rows[r]
+    if (!row || row.length === 0 || row.every((c) => !c.trim())) continue
+
+    const getVal = (idx, fallbackIdx = -1) => {
+      if (idx !== -1 && row[idx] !== undefined) return row[idx].trim()
+      if (fallbackIdx !== -1 && row[fallbackIdx] !== undefined) return row[fallbackIdx].trim()
+      return ''
+    }
+
+    const question = getVal(questionIdx, 2)
+    if (!question) continue
+
+    const topic = getVal(topicIdx, 0) || 'Pengetahuan Kuantitatif'
+    const subtest = getVal(subtestIdx, 1) || 'Pengetahuan Kuantitatif'
+    const optAText = getVal(optAIdx, 3)
+    const optBText = getVal(optBIdx, 4)
+    const optCText = getVal(optCIdx, 5)
+    const optDText = getVal(optDIdx, 6)
+    const rawCorrect = getVal(correctIdx, 7).toUpperCase()
+    const explanation = getVal(explanationIdx, 8) || 'Pembahasan telah disediakan.'
+
+    let correctLabel = 'A'
+    if (rawCorrect.startsWith('B') || rawCorrect === optBText.toUpperCase()) correctLabel = 'B'
+    else if (rawCorrect.startsWith('C') || rawCorrect === optCText.toUpperCase()) correctLabel = 'C'
+    else if (rawCorrect.startsWith('D') || rawCorrect === optDText.toUpperCase()) correctLabel = 'D'
+
+    results.push({
+      id: Date.now() + r,
+      topic,
+      subtest,
+      type: 'multiple_choice',
+      question: question.replace(/\\n/g, '\n'),
+      options: [
+        { label: 'A', text: optAText || 'Pilihan A', correct: correctLabel === 'A' },
+        { label: 'B', text: optBText || 'Pilihan B', correct: correctLabel === 'B' },
+        { label: 'C', text: optCText || 'Pilihan C', correct: correctLabel === 'C' },
+        { label: 'D', text: optDText || 'Pilihan D', correct: correctLabel === 'D' },
+      ],
+      explanation: explanation.replace(/\\n/g, '\n'),
+    })
+  }
+
+  return results
+}

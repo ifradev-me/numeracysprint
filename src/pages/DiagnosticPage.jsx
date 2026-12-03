@@ -1,8 +1,9 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUser } from '../context/UserContext'
 import Navbar from '../components/Navbar'
 import { diagnosticQuestions, calculateLevel } from '../data/diagnosticQuestions'
+import { loadCustomDiagnostic } from '../services/api'
 import {
   Stethoscope,
   ArrowRight,
@@ -28,6 +29,10 @@ import {
 } from '@phosphor-icons/react'
 
 export default function DiagnosticPage() {
+  const [questions, setQuestions] = useState(() => {
+    const custom = localStorage.getItem('numeracy_custom_diagnostic')
+    return custom ? [...diagnosticQuestions, ...JSON.parse(custom)] : [...diagnosticQuestions]
+  })
   const [currentIndex, setCurrentIndex] = useState(0)
   const [answers, setAnswers] = useState({})
   const [submitted, setSubmitted] = useState(false)
@@ -35,19 +40,29 @@ export default function DiagnosticPage() {
   const { user, saveDiagnosticResult } = useUser()
   const navigate = useNavigate()
 
-  const question = diagnosticQuestions[currentIndex]
-  const total = diagnosticQuestions.length
+  useEffect(() => {
+    loadCustomDiagnostic().then((serverQuestions) => {
+      if (serverQuestions && serverQuestions.length > 0) {
+        setQuestions([...diagnosticQuestions, ...serverQuestions])
+      }
+    })
+  }, [])
+
+  const total = questions.length
+  const question = questions[currentIndex] || questions[0]
 
   const handleSelect = (label) => {
+    if (!question) return
     setAnswers((prev) => ({ ...prev, [question.id]: label }))
   }
 
   const handleSubmit = async () => {
+    if (total === 0) return
     let correct = 0
-    diagnosticQuestions.forEach((q) => {
+    questions.forEach((q) => {
       const chosen = answers[q.id]
-      const correctOption = q.options.find((o) => o.correct)
-      if (chosen === correctOption.label) correct++
+      const correctOption = q.options?.find((o) => o.correct)
+      if (chosen && correctOption && chosen === correctOption.label) correct++
     })
     const score = Math.round((correct / total) * 100)
     const levelInfo = calculateLevel(score)
@@ -64,7 +79,7 @@ export default function DiagnosticPage() {
     setResult(null)
   }
 
-  const allAnswered = diagnosticQuestions.every((q) => answers[q.id])
+  const allAnswered = total > 0 && questions.every((q) => answers[q.id])
 
   // ==============================================================
   // RESULT SCREEN
@@ -178,10 +193,10 @@ export default function DiagnosticPage() {
                     <span>Pembahasan Soal & Jawaban:</span>
                     <span className="tabular-nums">{result.correct}/{result.total} Benar</span>
                   </div>
-                  {diagnosticQuestions.map((q) => {
+                  {questions.map((q) => {
                     const chosen = answers[q.id]
-                    const correct = q.options.find((o) => o.correct)
-                    const isCorrect = chosen === correct.label
+                    const correct = q.options?.find((o) => o.correct)
+                    const isCorrect = chosen && correct && chosen === correct.label
                     return (
                       <div
                         key={q.id}
@@ -326,6 +341,49 @@ export default function DiagnosticPage() {
   }
 
   // ==============================================================
+  // EMPTY / NOT READY SCREEN (Minimal 3 Soal)
+  // ==============================================================
+  if (total < 3) {
+    return (
+      <div className="min-h-screen bg-white pb-28">
+        <Navbar />
+        <main className="max-w-3xl mx-auto px-4 pt-10 sm:pt-16">
+          <div className="card-blue-vibrant text-center relative overflow-hidden border-2 border-white/30 shadow-2xl py-12 px-6">
+            <div className="w-20 h-20 rounded-3xl bg-white text-turquoise-dark flex items-center justify-center mx-auto mb-5 shadow-card">
+              <Stethoscope size={42} weight="bold" />
+            </div>
+            <span className="badge-pink mb-3 shadow-pink">
+              <Sparkle size={13} weight="fill" /> Tes Diagnostik
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-black font-roboto text-white tracking-tight mb-2">
+              Tes Diagnostik Belum Siap
+            </h1>
+            <p className="text-white/90 text-xs sm:text-sm max-w-md mx-auto leading-relaxed mb-6">
+              Bank soal tes diagnostik sedang disiapkan oleh admin (minimal 3 soal pilihan ganda). Silakan pelajari materi terlebih dahulu atau kembali ke Dashboard.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                onClick={() => navigate('/microlearning')}
+                className="btn-accent text-xs sm:text-sm py-3 px-6 font-extrabold cursor-pointer"
+              >
+                <BookOpenText size={18} weight="bold" />
+                <span>Buka Materi Belajar</span>
+              </button>
+              <button
+                onClick={() => navigate('/dashboard')}
+                className="btn-outline-white text-xs sm:text-sm py-3 px-6 cursor-pointer"
+              >
+                <House size={18} weight="bold" />
+                <span>Kembali ke Dashboard</span>
+              </button>
+            </div>
+          </div>
+        </main>
+      </div>
+    )
+  }
+
+  // ==============================================================
   // ACTIVE QUESTION SCREEN
   // ==============================================================
   return (
@@ -348,7 +406,7 @@ export default function DiagnosticPage() {
                 <span className="w-2 h-2 rounded-full bg-turquoise" />
                 <p className="text-[10px] text-gray-400 font-black uppercase tracking-wider">Format Diagnostik</p>
               </div>
-              <p className="text-xs font-black text-turquoise-deep">3 Soal Kilat Logika</p>
+              <p className="text-xs font-black text-turquoise-deep">{total} Soal Kilat Logika</p>
             </div>
           </div>
 
@@ -388,8 +446,8 @@ export default function DiagnosticPage() {
         {/* INTERACTIVE QUESTION STEP BAR (DESKTOP + MOBILE)            */}
         {/* ============================================================ */}
         <div className="mb-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            {diagnosticQuestions.map((q, idx) => {
+          <div className="flex items-center gap-2 flex-wrap">
+            {questions.map((q, idx) => {
               const isCurrent = idx === currentIndex
               const isAnswered = !!answers[q.id]
               return (
@@ -537,7 +595,7 @@ export default function DiagnosticPage() {
               </div>
 
               <div className="space-y-2 text-xs">
-                {diagnosticQuestions.map((q, idx) => {
+                {questions.map((q, idx) => {
                   const isCurrent = idx === currentIndex
                   const isAnswered = !!answers[q.id]
                   return (
