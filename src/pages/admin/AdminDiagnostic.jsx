@@ -14,11 +14,7 @@ import {
   CheckCircle,
   Question,
   Check,
-  WarningCircle,
 } from '@phosphor-icons/react'
-
-const MIN_DIAGNOSTIC_QUESTIONS = 3
-const MAX_DIAGNOSTIC_QUESTIONS = 10
 
 const emptyForm = {
   topic: 'Persentase & Diskon',
@@ -50,9 +46,8 @@ export default function AdminDiagnostic() {
   }, [])
 
   const persistQuestions = async (updated) => {
-    const capped = updated.slice(0, MAX_DIAGNOSTIC_QUESTIONS)
-    setQuestions(capped)
-    await saveCustomDiagnostic(capped)
+    setQuestions(updated)
+    await saveCustomDiagnostic(updated)
   }
 
   const save = async () => {
@@ -62,10 +57,6 @@ export default function AdminDiagnostic() {
     }
     if (!form.optionA.trim() || !form.optionB.trim() || !form.optionC.trim() || !form.optionD.trim()) {
       alert('Semua pilihan jawaban (A, B, C, D) wajib diisi!')
-      return
-    }
-    if (editId === null && questions.length >= MAX_DIAGNOSTIC_QUESTIONS) {
-      alert(`Maksimal soal diagnostik adalah ${MAX_DIAGNOSTIC_QUESTIONS} soal!`)
       return
     }
 
@@ -98,14 +89,7 @@ export default function AdminDiagnostic() {
   }
 
   const remove = async (id) => {
-    if (questions.length <= MIN_DIAGNOSTIC_QUESTIONS) {
-      const proceed = confirm(
-        `Soal diagnostik disarankan minimal ${MIN_DIAGNOSTIC_QUESTIONS} soal. Jika dihapus, tes diagnostik akan berstatus belum siap hingga minimal ${MIN_DIAGNOSTIC_QUESTIONS} soal terpenuhi. Tetap hapus?`
-      )
-      if (!proceed) return
-    } else if (!confirm('Hapus soal diagnostik ini?')) {
-      return
-    }
+    if (!confirm('Hapus soal diagnostik ini?')) return
     const updated = questions.filter((q) => q.id !== id)
     await persistQuestions(updated)
   }
@@ -147,23 +131,9 @@ export default function AdminDiagnostic() {
           return
         }
 
-        const remainingSlots = MAX_DIAGNOSTIC_QUESTIONS - questions.length
-        if (remainingSlots <= 0) {
-          alert(`Slot sudah penuh! Maksimal ${MAX_DIAGNOSTIC_QUESTIONS} soal diagnostik.`)
-          return
-        }
-
-        const toAdd = parsed.slice(0, remainingSlots)
-        const updated = [...questions, ...toAdd]
+        const updated = [...questions, ...parsed]
         await persistQuestions(updated)
-
-        if (parsed.length > remainingSlots) {
-          alert(
-            `Berhasil mengimpor ${toAdd.length} soal diagnostik (dibatasi maksimal ${MAX_DIAGNOSTIC_QUESTIONS} soal total). ${parsed.length - toAdd.length} soal sisanya dilewati.`
-          )
-        } else {
-          alert(`Berhasil mengimpor ${toAdd.length} soal diagnostik baru dari CSV!`)
-        }
+        alert(`Berhasil mengimpor ${parsed.length} soal diagnostik baru dari CSV!`)
       } catch (err) {
         alert('Gagal membaca file CSV: ' + err.message)
       } finally {
@@ -180,8 +150,6 @@ export default function AdminDiagnostic() {
     }
   }
 
-  const isReady = questions.length >= MIN_DIAGNOSTIC_QUESTIONS
-
   return (
     <div className="min-h-screen bg-white pb-16">
       {/* Top Navbar */}
@@ -195,7 +163,7 @@ export default function AdminDiagnostic() {
             <span>Dashboard Admin</span>
           </Link>
           <span className="badge-pink text-xs font-bold">
-            Soal Diagnostik ({questions.length}/{MAX_DIAGNOSTIC_QUESTIONS})
+            Soal Diagnostik ({questions.length} Soal)
           </span>
         </div>
       </nav>
@@ -208,7 +176,7 @@ export default function AdminDiagnostic() {
               <span>Kelola Soal Diagnostik</span>
             </h1>
             <p className="text-gray-400 text-xs sm:text-sm mt-1">
-              Minimal <strong>{MIN_DIAGNOSTIC_QUESTIONS} soal</strong> dan maksimal <strong>{MAX_DIAGNOSTIC_QUESTIONS} soal</strong> pilihan ganda untuk mengukur kemampuan awal siswa.
+              Total <strong>{questions.length} soal</strong> pilihan ganda diagnostik siap dikerjakan siswa (tanpa batas jumlah soal).
             </p>
           </div>
 
@@ -243,8 +211,7 @@ export default function AdminDiagnostic() {
             />
             <button
               onClick={() => fileRef.current?.click()}
-              disabled={questions.length >= MAX_DIAGNOSTIC_QUESTIONS}
-              className="btn-accent text-xs py-2.5 px-4 font-bold shadow-pink flex items-center gap-2 disabled:opacity-40 disabled:pointer-events-none"
+              className="btn-accent text-xs py-2.5 px-4 font-bold shadow-pink flex items-center gap-2"
             >
               <FileCsv size={18} weight="bold" />
               <span>Import CSV</span>
@@ -256,38 +223,12 @@ export default function AdminDiagnostic() {
                 setEditId(null)
                 setForm(emptyForm)
               }}
-              disabled={questions.length >= MAX_DIAGNOSTIC_QUESTIONS}
-              className="btn-primary text-xs py-2.5 px-4 font-bold flex items-center gap-2 disabled:opacity-40 disabled:pointer-events-none"
+              className="btn-primary text-xs py-2.5 px-4 font-bold flex items-center gap-2"
             >
               <Plus size={18} weight="bold" />
               <span>Tambah Soal</span>
             </button>
           </div>
-        </div>
-
-        {/* Status Kuota Banner (Minimal 3, Maksimal 10) */}
-        <div
-          className={`mb-6 p-4 rounded-2xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-            isReady
-              ? 'bg-turquoise-surface/70 border-turquoise/30 text-turquoise-deep'
-              : 'bg-pink-light/60 border-pink-soft/40 text-pink-hover'
-          }`}
-        >
-          <div className="flex items-start sm:items-center gap-2.5 text-xs font-bold">
-            {isReady ? (
-              <CheckCircle size={20} weight="fill" className="text-turquoise shrink-0" />
-            ) : (
-              <WarningCircle size={20} weight="fill" className="text-pink-soft shrink-0" />
-            )}
-            <span>
-              {isReady
-                ? `Tes diagnostik siap digunakan (${questions.length} dari ${MAX_DIAGNOSTIC_QUESTIONS} soal terisi).`
-                : `Minimal ${MIN_DIAGNOSTIC_QUESTIONS} soal diperlukan agar tes diagnostik aktif untuk siswa (saat ini: ${questions.length}/${MIN_DIAGNOSTIC_QUESTIONS} minimal).`}
-            </span>
-          </div>
-          <span className="text-xs font-black px-3 py-1 rounded-full bg-white shadow-sm shrink-0 self-start sm:self-auto">
-            {questions.length} / {MAX_DIAGNOSTIC_QUESTIONS} Soal
-          </span>
         </div>
 
         {/* CSV Format Guide Card */}
@@ -446,7 +387,7 @@ export default function AdminDiagnostic() {
               <Question size={36} className="text-gray-300 mx-auto mb-2" />
               <p className="text-sm font-bold text-gray-600">Belum ada soal diagnostik.</p>
               <p className="text-xs text-gray-400 mt-1">
-                Tambahkan minimal <strong>{MIN_DIAGNOSTIC_QUESTIONS} soal</strong> (maksimal {MAX_DIAGNOSTIC_QUESTIONS} soal) melalui tombol <strong>Tambah Soal</strong> atau <strong>Import CSV</strong>.
+                Klik <strong>Tambah Soal</strong> atau <strong>Import CSV</strong> untuk menambahkan soal diagnostik pilihan ganda.
               </p>
             </div>
           )}

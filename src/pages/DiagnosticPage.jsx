@@ -341,9 +341,9 @@ export default function DiagnosticPage() {
   }
 
   // ==============================================================
-  // EMPTY / NOT READY SCREEN (Minimal 3 Soal)
+  // EMPTY SCREEN
   // ==============================================================
-  if (total < 3) {
+  if (total === 0) {
     return (
       <div className="min-h-screen bg-white pb-28">
         <Navbar />
@@ -356,10 +356,10 @@ export default function DiagnosticPage() {
               <Sparkle size={13} weight="fill" /> Tes Diagnostik
             </span>
             <h1 className="text-2xl sm:text-3xl font-black font-roboto text-white tracking-tight mb-2">
-              Tes Diagnostik Belum Siap
+              Tes Diagnostik Belum Tersedia
             </h1>
             <p className="text-white/90 text-xs sm:text-sm max-w-md mx-auto leading-relaxed mb-6">
-              Bank soal tes diagnostik sedang disiapkan oleh admin (minimal 3 soal pilihan ganda). Silakan pelajari materi terlebih dahulu atau kembali ke Dashboard.
+              Bank soal tes diagnostik belum diisi oleh admin. Silakan pelajari materi terlebih dahulu atau kembali ke Dashboard.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button
@@ -454,13 +454,12 @@ export default function DiagnosticPage() {
                 <button
                   key={q.id}
                   onClick={() => setCurrentIndex(idx)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
-                    isCurrent
-                      ? 'bg-turquoise-deep text-white shadow-soft scale-105'
-                      : isAnswered
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${isCurrent
+                    ? 'bg-turquoise-deep text-white shadow-soft scale-105'
+                    : isAnswered
                       ? 'bg-turquoise-light text-turquoise-deep border border-turquoise/30'
                       : 'bg-gray-100 text-gray-400'
-                  }`}
+                    }`}
                 >
                   <span>Soal {idx + 1}</span>
                   {isAnswered && <Check size={12} weight="bold" className="text-turquoise-deep" />}
@@ -516,19 +515,17 @@ export default function DiagnosticPage() {
                     <button
                       key={opt.label}
                       onClick={() => handleSelect(opt.label)}
-                      className={`w-full text-left flex items-center justify-between p-4 rounded-2xl border-2 transition-all duration-150 active:scale-[0.98] cursor-pointer ${
-                        isSelected
-                          ? 'border-pink-soft bg-white text-gray-900 shadow-pink font-bold'
-                          : 'border-white/30 bg-white/10 hover:bg-white/20 text-white font-medium'
-                      }`}
+                      className={`w-full text-left flex items-center justify-between p-4 rounded-2xl border-2 transition-all duration-150 active:scale-[0.98] cursor-pointer ${isSelected
+                        ? 'border-pink-soft bg-white text-gray-900 shadow-pink font-bold'
+                        : 'border-white/30 bg-white/10 hover:bg-white/20 text-white font-medium'
+                        }`}
                     >
                       <div className="flex items-center gap-3.5">
                         <span
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs font-black shrink-0 transition-colors shadow-sm ${
-                            isSelected
-                              ? 'bg-pink-soft text-white'
-                              : 'bg-white/20 text-white'
-                          }`}
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs font-black shrink-0 transition-colors shadow-sm ${isSelected
+                            ? 'bg-pink-soft text-white'
+                            : 'bg-white/20 text-white'
+                            }`}
                         >
                           {opt.label}
                         </span>
@@ -602,18 +599,16 @@ export default function DiagnosticPage() {
                     <div
                       key={q.id}
                       onClick={() => setCurrentIndex(idx)}
-                      className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
-                        isCurrent
-                          ? 'border-turquoise bg-turquoise-surface text-turquoise-deep font-black shadow-sm'
-                          : isAnswered
+                      className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${isCurrent
+                        ? 'border-turquoise bg-turquoise-surface text-turquoise-deep font-black shadow-sm'
+                        : isAnswered
                           ? 'border-gray-200 bg-white text-gray-800 font-bold hover:border-turquoise/50'
                           : 'border-gray-100 bg-gray-50/70 text-gray-400'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black ${
-                          isCurrent ? 'bg-turquoise text-white' : isAnswered ? 'bg-turquoise-light text-turquoise-deep' : 'bg-gray-200 text-gray-500'
-                        }`}>
+                        <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black ${isCurrent ? 'bg-turquoise text-white' : isAnswered ? 'bg-turquoise-light text-turquoise-deep' : 'bg-gray-200 text-gray-500'
+                          }`}>
                           {idx + 1}
                         </span>
                         <div>

@@ -222,15 +222,15 @@ export async function loadCustomExercises() {
 
 // ─── Admin: Diagnostic ────────────────────────────────────────────────────────
 
-/** Save custom diagnostic questions array (max 10) to server and localStorage */
+/** Save custom diagnostic questions array to server and localStorage */
 export async function saveCustomDiagnostic(questions) {
-  const capped = (questions || []).slice(0, 10)
-  localStorage.setItem('numeracy_custom_diagnostic', JSON.stringify(capped))
+  const list = questions || []
+  localStorage.setItem('numeracy_custom_diagnostic', JSON.stringify(list))
   await request('/admin/diagnostic', {
     method: 'POST',
-    body: JSON.stringify({ questions: capped }),
+    body: JSON.stringify({ questions: list }),
   })
-  return capped
+  return list
 }
 
 /** Load custom diagnostic questions (server first, then localStorage) */

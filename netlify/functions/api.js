@@ -241,10 +241,10 @@ async function handleApiLogic(method, pathname, rawBody) {
     return { status: 200, data: { success: true, questions } }
   }
 
-  // 13. POST /admin/diagnostic — save custom diagnostic questions (max 10)
+  // 13. POST /admin/diagnostic — save custom diagnostic questions
   if (method === 'POST' && path === '/admin/diagnostic') {
     const body = typeof rawBody === 'string' ? JSON.parse(rawBody || '{}') : (rawBody || {})
-    const questions = (body.questions || []).slice(0, 10)
+    const questions = body.questions || []
     await writeBlob('diagnostic', 'custom', questions)
     return { status: 200, data: { success: true, count: questions.length } }
   }

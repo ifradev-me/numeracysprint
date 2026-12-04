@@ -133,8 +133,8 @@ export default function AdminPage() {
       path: '/admin/diagnostic',
       icon: Stethoscope,
       title: 'Kelola Soal Diagnostik',
-      desc: 'Atur 3–10 soal pilihan ganda diagnostik secara manual atau import CSV.',
-      badge: '3–10 Soal MC',
+      desc: 'Kelola soal pilihan ganda diagnostik secara manual atau import CSV.',
+      badge: 'Multichoice & CSV',
     },
     {
       path: '/admin/team',
