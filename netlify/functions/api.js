@@ -103,10 +103,10 @@ async function handleApiLogic(method, pathname, rawBody) {
     }
   }
 
-  // 2. POST /user/sync — upsert user from student login / diagnostic save
+  // 2. POST /user/sync — upsert user from student login / diagnostic / exercise save
   if (method === 'POST' && path === '/user/sync') {
     const body = typeof rawBody === 'string' ? JSON.parse(rawBody || '{}') : (rawBody || {})
-    const { name, diagnostic, isPaid } = body
+    const { name, diagnostic, exercise, isPaid } = body
 
     if (!name || typeof name !== 'string' || !name.trim()) {
       return { status: 400, data: { error: 'Name is required' } }
@@ -121,6 +121,10 @@ async function handleApiLogic(method, pathname, rawBody) {
       if (diagnostic && typeof diagnostic === 'object' && diagnostic.score !== undefined) {
         user.diagnostic = diagnostic
       }
+      // PRESERVE EXERCISE: only overwrite if incoming is a valid exercise object
+      if (exercise && typeof exercise === 'object' && exercise.score !== undefined) {
+        user.exercise = exercise
+      }
       // PRESERVE PRO STATUS: never downgrade isPaid from true to false via student sync
       if (isPaid === true) {
         user.isPaid = true
@@ -133,6 +137,7 @@ async function handleApiLogic(method, pathname, rawBody) {
         lastActive: new Date().toISOString(),
         isPaid: isPaid === true,
         diagnostic: diagnostic || null,
+        exercise: exercise || null,
       }
       users.push(user)
     }

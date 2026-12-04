@@ -22,7 +22,7 @@ import {
 } from '@phosphor-icons/react'
 
 export default function ExercisePage() {
-  const { user } = useUser()
+  const { user, saveExerciseResult } = useUser()
   const [exercises, setExercises] = useState(() => {
     const custom = localStorage.getItem('numeracy_custom_exercises')
     return custom ? [...defaultExercises, ...JSON.parse(custom)] : [...defaultExercises]
@@ -69,10 +69,21 @@ export default function ExercisePage() {
       explanation: question.explanation,
       correctOptionText: correctOption ? `${correctOption.label}. ${correctOption.text}` : question.answerDisplay,
     })
-    setAnsweredHistory((prev) => ({
-      ...prev,
+    const updatedHistory = {
+      ...answeredHistory,
       [question.id]: { isCorrect },
-    }))
+    }
+    setAnsweredHistory(updatedHistory)
+
+    const correctTotal = Object.values(updatedHistory).filter((a) => a.isCorrect).length
+    const attemptedTotal = Object.keys(updatedHistory).length
+    const score = Math.round((correctTotal / (total || 1)) * 100)
+    saveExerciseResult({
+      score,
+      correct: correctTotal,
+      attempted: attemptedTotal,
+      total,
+    })
   }
 
   const handleSelectQuestion = (idx) => {

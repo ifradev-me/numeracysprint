@@ -121,6 +121,9 @@ export async function syncUserWithBackend(userData) {
     if (serverResult.user.diagnostic) {
       merged.diagnostic = serverResult.user.diagnostic
     }
+    if (serverResult.user.exercise) {
+      merged.exercise = serverResult.user.exercise
+    }
 
     const idx2 = allUsers.findIndex(
       (u) => u.name.toLowerCase() === merged.name.toLowerCase()

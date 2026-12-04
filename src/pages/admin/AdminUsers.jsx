@@ -34,7 +34,7 @@ export default function AdminUsers() {
   }
 
   const exportCSV = () => {
-    const header = 'Nama,Status_Bayar,Tanggal_Login,Skor_Diagnostik,Level,Soal_Benar,Total_Soal'
+    const header = 'Nama,Status_Bayar,Tanggal_Login,Skor_Diagnostik,Level,Benar_Diagnostik,Total_Diagnostik,Skor_Exercise,Benar_Exercise,Total_Exercise'
     const rows = users.map((u) => {
       const loginDate = u.loginAt ? new Date(u.loginAt).toLocaleDateString('id-ID') : '-'
       const isPaid = u.isPaid ? 'Sudah Bayar' : 'Belum Bayar'
@@ -42,7 +42,10 @@ export default function AdminUsers() {
       const level = u.diagnostic?.levelInfo?.level ?? '-'
       const correct = u.diagnostic?.correct ?? '-'
       const total = u.diagnostic?.total ?? '-'
-      return `"${u.name}","${isPaid}","${loginDate}","${score}","${level}","${correct}","${total}"`
+      const exScore = u.exercise?.score ?? '-'
+      const exCorrect = u.exercise?.correct ?? '-'
+      const exTotal = u.exercise?.total ?? '-'
+      return `"${u.name}","${isPaid}","${loginDate}","${score}","${level}","${correct}","${total}","${exScore}","${exCorrect}","${exTotal}"`
     })
 
     const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' })
@@ -103,6 +106,7 @@ export default function AdminUsers() {
             {users.map((u, i) => {
               const isPaid = !!u.isPaid
               const hasDiagnostic = !!u.diagnostic
+              const hasExercise = !!u.exercise
 
               return (
                 <div
@@ -134,25 +138,52 @@ export default function AdminUsers() {
                     </div>
                   </div>
 
-                  {/* Middle: Diagnostic info */}
-                  <div className="card-inner-glass !py-2 !px-3 text-xs flex items-center gap-4 text-white">
-                    {hasDiagnostic ? (
-                      <>
+                  {/* Middle: Diagnostic & Exercise Scores */}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="card-inner-glass !py-2 !px-3 text-xs flex items-center gap-3 text-white">
+                      {hasDiagnostic ? (
+                        <>
+                          <div>
+                            <p className="text-[10px] text-white/70 uppercase font-bold">Diagnostik</p>
+                            <p className="font-black text-sm text-yellow-300 tabular-nums">
+                              {u.diagnostic.score}/100
+                              <span className="text-[10px] text-white/80 font-semibold ml-1">
+                                ({u.diagnostic.correct}/{u.diagnostic.total})
+                              </span>
+                            </p>
+                          </div>
+                          <div className="h-6 w-px bg-white/20" />
+                          <div>
+                            <p className="text-[10px] text-white/70 uppercase font-bold">Level</p>
+                            <p className="font-bold text-white">{u.diagnostic.levelInfo?.level}</p>
+                          </div>
+                        </>
+                      ) : (
                         <div>
                           <p className="text-[10px] text-white/70 uppercase font-bold">Diagnostik</p>
-                          <p className="font-black text-sm text-yellow-300">
-                            {u.diagnostic.score}/100
+                          <span className="text-white/60 italic text-xs">Belum tes</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="card-inner-glass !py-2 !px-3 text-xs flex items-center gap-3 text-white">
+                      {hasExercise ? (
+                        <div>
+                          <p className="text-[10px] text-white/70 uppercase font-bold">Exercise</p>
+                          <p className="font-black text-sm text-emerald-300 tabular-nums">
+                            {u.exercise.score}/100
+                            <span className="text-[10px] text-white/80 font-semibold ml-1">
+                              ({u.exercise.correct}/{u.exercise.total} benar)
+                            </span>
                           </p>
                         </div>
-                        <div className="h-6 w-px bg-white/20" />
+                      ) : (
                         <div>
-                          <p className="text-[10px] text-white/70 uppercase font-bold">Level</p>
-                          <p className="font-bold text-white">{u.diagnostic.levelInfo?.level}</p>
+                          <p className="text-[10px] text-white/70 uppercase font-bold">Exercise</p>
+                          <span className="text-white/60 italic text-xs">Belum latihan</span>
                         </div>
-                      </>
-                    ) : (
-                      <span className="text-white/60 italic text-xs">Belum tes diagnostik</span>
-                    )}
+                      )}
+                    </div>
                   </div>
 
                   {/* Right: Toggle Payment Status Button (Requirement 6) */}

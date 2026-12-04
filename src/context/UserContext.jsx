@@ -57,6 +57,7 @@ export function UserProvider({ children }) {
       loginAt: existing?.loginAt || new Date().toISOString(),
       isPaid: existing ? !!existing.isPaid : false,
       diagnostic: existing?.diagnostic || diagnosticResult || null,
+      exercise: existing?.exercise || null,
     }
 
     setUser(userData)
@@ -74,6 +75,7 @@ export function UserProvider({ children }) {
         ...userData,
         isPaid: typeof synced.isPaid === 'boolean' ? synced.isPaid : userData.isPaid,
         diagnostic: synced.diagnostic || userData.diagnostic || null,
+        exercise: synced.exercise || userData.exercise || null,
       }
       setUser(merged)
       localStorage.setItem('numeracy_user', JSON.stringify(merged))
@@ -105,6 +107,15 @@ export function UserProvider({ children }) {
     await syncUserWithBackend(updatedUser)
   }
 
+  const saveExerciseResult = async (result) => {
+    const data = { ...result, updatedAt: new Date().toISOString() }
+    const updatedUser = { ...user, exercise: data }
+    setUser(updatedUser)
+    localStorage.setItem('numeracy_user', JSON.stringify(updatedUser))
+
+    await syncUserWithBackend(updatedUser)
+  }
+
   const reloadTeamInfo = async () => {
     const team = await getTeamInfo()
     setTeamInfo(team)
@@ -119,6 +130,7 @@ export function UserProvider({ children }) {
         login,
         logout,
         saveDiagnosticResult,
+        saveExerciseResult,
         reloadTeamInfo,
       }}
     >
